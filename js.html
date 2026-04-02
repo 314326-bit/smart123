@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中壢高商 - 飛盤運動全方位調查系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        :root {
+            --primary-blue: #00d2ff;
+            --secondary-purple: #3a7bd5;
+            --neon-cyan: #00f2ff;
+            --dark-bg: #0b1120;
+        }
+        body {
+            background-color: var(--dark-bg);
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(0, 210, 255, 0.05) 0%, transparent 30%),
+                radial-gradient(circle at 90% 90%, rgba(58, 123, 213, 0.05) 0%, transparent 30%);
+            font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        .glow-frisbee {
+            position: fixed;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 242, 255, 0.3);
+            background: radial-gradient(circle, rgba(0, 242, 255, 0.05) 0%, transparent 70%);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2), inset 0 0 15px rgba(0, 242, 255, 0.1);
+            z-index: -1;
+            pointer-events: none;
+        }
+        .frisbee-1 { width: 300px; height: 300px; top: -50px; left: -100px; animation: float 15s infinite ease-in-out; }
+        .frisbee-2 { width: 150px; height: 150px; top: 20%; right: 5%; animation: float 12s infinite ease-in-out reverse; border-color: rgba(168, 85, 247, 0.3); }
+        
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(20px, 40px) rotate(180deg); }
+        }
+
+        .form-card {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            border-radius: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+        }
+        
+        .section-title {
+            background: linear-gradient(90deg, var(--neon-cyan), #ffffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .custom-input {
+            background: rgba(2, 6, 23, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            transition: all 0.3s;
+        }
+        .custom-input:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.2);
+            outline: none;
+        }
+
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        #loadingOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 17, 32, 0.95);
+            z-index: 1000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body class="py-12 px-4">
+    <div class="glow-frisbee frisbee-1"></div>
+    <div class="glow-frisbee frisbee-2"></div>
+
+    <!-- 提交中動畫 -->
+    <div id="loadingOverlay">
+        <div class="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p class="text-cyan-400 tracking-widest uppercase">Data Transmitting...</p>
+    </div>
+
+    <div class="max-w-3xl mx-auto">
+        <header class="form-card p-8 mb-8 text-center border-b-2 border-cyan-500/30">
+            <h1 class="text-3xl md:text-5xl font-black text-white mb-2 italic tracking-tighter">FRISBEE SURVEY</h1>
+            <p class="text-cyan-400 font-bold tracking-widest text-xs">中壢高商 · 飛盤校隊意願調查終端</p>
+        </header>
+
+        <form id="frisbeeForm">
+            <!-- 第一頁：基礎資料與意願 -->
+            <div id="page1" class="page active space-y-8">
+                <section class="form-card p-8">
+                    <h2 class="section-title text-xl mb-6 uppercase tracking-wider">01. 基礎認知與自評</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">年級</label>
+                            <select name="grade" id="grade" class="custom-input w-full p-3 rounded-xl" required>
+                                <option value="">請選擇...</option>
+                                <option value="高一">高一</option>
+                                <option value="高二">高二</option>
+                                <option value="高三">高三</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">性別</label>
+                            <div class="flex space-x-6 py-2">
+                                <label class="cursor-pointer"><input type="radio" name="gender" value="男" required> 男</label>
+                                <label class="cursor-pointer"><input type="radio" name="gender" value="女"> 女</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-slate-400 text-xs mb-2">飛盤運動認識程度 (1-10)</label>
+                        <input type="range" name="knowledge" min="1" max="10" value="5" class="w-full accent-cyan-400">
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">反手技術自評 (0-100)</label>
+                            <input type="range" name="skill_back" min="0" max="100" value="50" class="w-full accent-cyan-400">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">正手技術自評 (0-100)</label>
+                            <input type="range" name="skill_fore" min="0" max="100" value="50" class="w-full accent-cyan-400">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-card p-8">
+                    <h2 class="section-title text-xl mb-6 uppercase tracking-wider">02. 校隊參加意願</h2>
+                    <p class="text-sm mb-4 text-slate-300">如果學校成立「飛盤校隊」，您是否有興趣參加？</p>
+                    <div class="space-y-3">
+                        <label class="block p-4 border border-white/10 rounded-xl cursor-pointer hover:bg-white/5 transition-colors">
+                            <input type="radio" name="interest" value="yes" required> 非常有興趣 / 視情況參加
+                        </label>
+                        <label class="block p-4 border border-white/10 rounded-xl cursor-pointer hover:bg-white/5 transition-colors">
+                            <input type="radio" name="interest" value="no"> 暫無興趣
+                        </label>
+                    </div>
+                </section>
+
+                <div class="text-right">
+                    <button type="button" onclick="handlePage1Next()" class="bg-cyan-500 text-black font-black py-4 px-12 rounded-xl hover:shadow-[0_0_20px_rgba(6,182,212,0.5)] transition-all">
+                        NEXT / 下一步 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- 第二頁：有興趣者的深入調查 -->
+            <div id="page2" class="page space-y-8">
+                <section class="form-card p-8">
+                    <h2 class="section-title text-xl mb-6 uppercase tracking-wider">03. 深入調查 (校隊潛力)</h2>
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">為什麼對飛盤校隊有興趣？</label>
+                            <textarea name="why_interest" class="custom-input w-full p-4 rounded-xl" rows="3" placeholder="請描述您的動機..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">如何推薦其他人一起參加？</label>
+                            <textarea name="how_recommend" class="custom-input w-full p-4 rounded-xl" rows="3" placeholder="您的推廣金句..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">理想練習時段 (可多選)</label>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <label class="flex items-center"><input type="checkbox" name="p_time" value="早自習" class="mr-2"> 早自習</label>
+                                <label class="flex items-center"><input type="checkbox" name="p_time" value="午休" class="mr-2"> 午休</label>
+                                <label class="flex items-center"><input type="checkbox" name="p_time" value="放學後" class="mr-2"> 放學後</label>
+                                <label class="flex items-center"><input type="checkbox" name="p_time" value="週末" class="mr-2"> 週末</label>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="flex justify-between">
+                    <button type="button" onclick="showPage(1)" class="text-slate-500 font-bold hover:text-white transition-colors">← BACK</button>
+                    <button type="button" onclick="showPage(3)" class="bg-cyan-500 text-black font-black py-4 px-12 rounded-xl">FINAL / 最後一步 →</button>
+                </div>
+            </div>
+
+            <!-- 第三頁：詳細個人資料 (必填) -->
+            <div id="page3" class="page space-y-8">
+                <section class="form-card p-8">
+                    <h2 class="section-title text-xl mb-6 uppercase tracking-wider">04. 聯絡資訊確認</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">科系</label>
+                            <input type="text" name="user_dept" id="user_dept" class="custom-input w-full p-4 rounded-xl" placeholder="例：應英科" required>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-slate-400 text-xs mb-2">班級</label>
+                                <input type="text" name="user_class" id="user_class" class="custom-input w-full p-4 rounded-xl" placeholder="101" required>
+                            </div>
+                            <div>
+                                <label class="block text-slate-400 text-xs mb-2">座號</label>
+                                <input type="number" name="user_no" id="user_no" class="custom-input w-full p-4 rounded-xl" placeholder="01" required>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">姓名</label>
+                            <input type="text" name="user_name" id="user_name" class="custom-input w-full p-4 rounded-xl" placeholder="請填寫完整姓名" required>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 text-xs mb-2">電話</label>
+                            <input type="tel" name="user_phone" id="user_phone" class="custom-input w-full p-4 rounded-xl" placeholder="09xxxxxxxx" required>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="flex justify-between items-center">
+                    <button type="button" onclick="goBackFromFinal()" class="text-slate-500 font-bold hover:text-white transition-colors">← BACK</button>
+                    <button type="submit" class="bg-gradient-to-r from-blue-600 to-cyan-400 text-white font-black py-5 px-16 rounded-2xl shadow-[0_0_30px_rgba(59,130,246,0.4)] hover:scale-105 transition-all">
+                        SUBMIT / 提交回覆
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // --- 初始化 EmailJS (請務必填入你的 Public Key) ---
+        (function() {
+            emailjs.init("fgZxmMqFDsJ1BuhsV"); 
+        })();
+
+        function showPage(p) {
+            document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+            document.getElementById('page' + p).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handlePage1Next() {
+            const grade = document.getElementById('grade').value;
+            const interest = document.querySelector('input[name="interest"]:checked');
+            if (!grade || !interest) {
+                alert("請先選擇年級與校隊參加意願。");
+                return;
+            }
+            if (interest.value === 'yes') {
+                showPage(2);
+            } else {
+                showPage(3);
+            }
+        }
+
+        function goBackFromFinal() {
+            const interest = document.querySelector('input[name="interest"]:checked');
+            if (interest && interest.value === 'yes') {
+                showPage(2);
+            } else {
+                showPage(1);
+            }
+        }
+
+        // --- 表單提交至 EmailJS ---
+        document.getElementById('frisbeeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // 顯示 Loading 遮罩
+            document.getElementById('loadingOverlay').style.display = 'flex';
+
+            // 處理多選練習時段
+            const selectedTimes = Array.from(document.querySelectorAll('input[name="p_time"]:checked'))
+                .map(el => el.value).join(', ');
+
+            // 準備數據物件 (Key 名稱必須與 EmailJS 模板中的 {{key}} 一致)
+            const templateParams = {
+                user_name: document.getElementById('user_name').value,
+                user_phone: document.getElementById('user_phone').value,
+                user_dept: document.getElementById('user_dept').value,
+                user_class: document.getElementById('user_class').value,
+                user_no: document.getElementById('user_no').value,
+                grade: document.getElementById('grade').value,
+                gender: document.querySelector('input[name="gender"]:checked').value,
+                knowledge: document.getElementsByName('knowledge')[0].value,
+                skill_back: document.getElementsByName('skill_back')[0].value,
+                skill_fore: document.getElementsByName('skill_fore')[0].value,
+                interest: document.querySelector('input[name="interest"]:checked').value === 'yes' ? '非常有興趣' : '暫無興趣',
+                why_interest: document.getElementsByName('why_interest')[0].value || '無（跳過深入調查）',
+                how_recommend: document.getElementsByName('how_recommend')[0].value || '無',
+                practice_time: selectedTimes || '未勾選'
+            };
+
+            // 重要：請在此替換為你的 Service ID 與 Template ID
+            emailjs.send('service_djsyuc4', 'template_pg5epzw', templateParams)
+                .then(function() {
+                    document.getElementById('loadingOverlay').style.display = 'none';
+                    alert("【發送成功】感謝您的參與！資料已成功傳遞至系統。");
+                    location.reload(); // 成功後刷新頁面
+                }, function(error) {
+                    document.getElementById('loadingOverlay').style.display = 'none';
+                    alert("【發送失敗】請檢查網路連線或 EmailJS 設定。錯誤代碼：" + JSON.stringify(error));
+                });
+        });
+    </script>
+</body>
+</html>
